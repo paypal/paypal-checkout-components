@@ -1,3 +1,9 @@
+## <small>5.0.441 (2026-11-30)</small>
+
+* Fix: add disableSetCookie prop to the acdc component (#2684) ([19640f0](https://github.com/paypal/paypal-checkout-components/commit/19640f0)), closes [#2684](https://github.com/paypal/paypal-checkout-components/issues/2684)
+
+
+
 ## <small>5.0.440 (2026-11-12)</small>
 
 * Revert "Mask buyer IP in logged events until SDK interaction (#2670)" (#2683) ([aa78662](https://github.com/paypal/paypal-checkout-components/commit/aa78662)), closes [#2670](https://github.com/paypal/paypal-checkout-components/issues/2670) [#2683](https://github.com/paypal/paypal-checkout-components/issues/2683)
