@@ -3,24 +3,34 @@ name: publish to npm
 # https://github.blog/changelog/2020-07-06-github-actions-manual-triggers-with-workflow_dispatch/
 on: workflow_dispatch
 
+# Explicit permissions: once any are declared, every unlisted scope is "none".
+# - release: contents:write to push the version commit and tag.
+# - publish: id-token:write so npm trusted publishing (OIDC) can mint a token.
+#   GitHub's default permissions never include id-token, so it must be set here.
+#   Only that job gets it, and it installs no dependencies.
+permissions: {}
+
+# Prevent concurrent runs from racing to bump and push the same version.
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
 jobs:
-  main:
+  # Builds with the Node version from .nvmrc (flow/webpack), bumps the version,
+  # pushes the release commit + tag, and packs the tarball. Does not publish.
+  release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push version commit + tag
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       - name: ⬇️ Checkout repo
-        uses: actions/checkout@v3
-        with:
-          ref: ${{ github.head_ref }}
-
-      - name: 🤝 Set Node version from .nvmrc
-        run: echo NVMRC=`cat .nvmrc` >> $GITHUB_ENV
+        uses: actions/checkout@v7
 
       - name: ⎔ Setup node
-        # sets up the .npmrc file to publish to npm
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NVMRC }}
-          registry-url: "https://registry.npmjs.org"
+          node-version-file: .nvmrc
+          package-manager-cache: false
 
       - name: 📥 Download deps
         uses: bahmutov/npm-install@v1
@@ -32,9 +42,40 @@ jobs:
           git config --global user.email ${{ github.actor }}@users.noreply.github.com
           git config --global user.name ${{ github.actor }}
 
-      - name: 📦 Publish to npm using existing scripts
+      - name: 🏷️ Build, version and push release
+        id: release
         run: npm run release
-        env:
-          # actions/setup-node uses this NODE_AUTH_TOKEN environment variable for npm publishing
-          # https://docs.github.com/en/actions/tutorials/publish-packages/publish-nodejs-packages
-          NODE_AUTH_TOKEN: ${{ secrets.PAYPAL_SDK_NPM_AUTH_TOKEN }}
+
+      - name: 📦 Pack tarball
+        run: npm pack --ignore-scripts
+
+      - name: ⬆️ Upload tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: "*.tgz"
+          if-no-files-found: error
+
+  # Publishes the prebuilt tarball. Lightweight, so it can use a newer Node/npm
+  # than the build (trusted publishing needs npm >= 11.5.1, which ships with
+  # Node 24; see https://docs.npmjs.com/trusted-publishers). If only this job
+  # fails, use "Re-run failed jobs" to retry without bumping the version again.
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC for npm trusted publishing; no contents access needed
+    steps:
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: ⬇️ Download tarball
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+
+      - name: 🚀 Publish to npm
+        run: npm publish ./*.tgz --tag "${{ needs.release.outputs.tag }}"

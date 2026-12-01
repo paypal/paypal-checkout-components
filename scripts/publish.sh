@@ -1,5 +1,7 @@
 #!/bin/sh
 
+set -e
+
 # This script will determine the type of release based on the git branch.
 # When the default branch is used, it will be a `patch` that's published to npm
 # under the `latest` dist-tag. Any other branch will be a `prelease` that's
@@ -20,4 +22,9 @@ if [ "$current_branch" != "$default_branch" ]; then
 else
   export tag
   npm version $bump
+fi
+
+# Expose the dist-tag to later workflow steps/jobs.
+if [ -n "$GITHUB_OUTPUT" ]; then
+  echo "tag=$tag" >> "$GITHUB_OUTPUT"
 fi
