@@ -78,4 +78,8 @@ jobs:
           name: npm-package
 
       - name: 🚀 Publish to npm
-        run: npm publish ./*.tgz --tag "${{ needs.release.outputs.tag }}"
+        env:
+          NPM_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          [ -n "$NPM_TAG" ] || { echo "Missing npm dist-tag"; exit 1; }
+          npm publish ./*.tgz --tag "$NPM_TAG"
