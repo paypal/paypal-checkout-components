@@ -5,32 +5,33 @@ on: workflow_dispatch
 
 # Explicit permissions: once any are declared, every unlisted scope is "none".
 # - release: contents:write to push the version commit and tag.
-# - publish: id-token:write so npm trusted publishing (OIDC) can mint a token.
+# - publish: id-token:write so npm trusted publishing (OIDC) can mint a token,
+#   plus contents:read to check out the release tag.
 #   GitHub's default permissions never include id-token, so it must be set here.
 #   Only that job gets it, and it installs no dependencies.
 permissions: {}
 
-# Prevent concurrent runs from racing to bump and push the same version.
-concurrency: ${{ github.workflow }}-${{ github.ref }}
-
 jobs:
-  # Builds with the Node version from .nvmrc (flow/webpack), bumps the version,
-  # pushes the release commit + tag, and packs the tarball. Does not publish.
   release:
     runs-on: ubuntu-latest
     permissions:
       contents: write # push version commit + tag
     outputs:
       tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: ⬇️ Checkout repo
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: 🤝 Set Node version from .nvmrc
+        run: echo NVMRC=`cat .nvmrc` >> $GITHUB_ENV
 
       - name: ⎔ Setup node
         uses: actions/setup-node@v7
         with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
+          node-version: ${{ env.NVMRC }}
 
       - name: 📥 Download deps
         uses: bahmutov/npm-install@v1
@@ -46,40 +47,52 @@ jobs:
         id: release
         run: npm run release
 
-      - name: 📦 Pack tarball
+      - name: 📦 Pack alpha tarball
+        if: steps.release.outputs.tag != 'latest'
         run: npm pack --ignore-scripts
 
-      - name: ⬆️ Upload tarball
+      - name: ⬆️ Upload alpha tarball
+        if: steps.release.outputs.tag != 'latest'
         uses: actions/upload-artifact@v7
         with:
           name: npm-package
           path: "*.tgz"
           if-no-files-found: error
 
-  # Publishes the prebuilt tarball. Lightweight, so it can use a newer Node/npm
-  # than the build (trusted publishing needs npm >= 11.5.1, which ships with
-  # Node 24; see https://docs.npmjs.com/trusted-publishers). If only this job
-  # fails, use "Re-run failed jobs" to retry without bumping the version again.
+  # Publishes on Node 24 (trusted publishing needs npm >= 11.5.1, which ships
+  # with Node 24; see https://docs.npmjs.com/trusted-publishers).
+  # `latest` releases publish straight from the pushed git tag (dist/ is
+  # committed); alpha releases publish the tarball from the release job.
+  # If only this job fails, use "Re-run failed jobs" to retry without bumping
+  # the version again.
   publish:
     needs: release
     runs-on: ubuntu-latest
     permissions:
-      id-token: write # OIDC for npm trusted publishing; no contents access needed
+      contents: read # check out the release tag
+      id-token: write # OIDC for npm trusted publishing
+    env:
+      NPM_TAG: ${{ needs.release.outputs.tag }}
     steps:
       - name: ⎔ Setup node
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          package-manager-cache: false
 
-      - name: ⬇️ Download tarball
+      - name: ⬇️ Checkout release tag
+        if: env.NPM_TAG == 'latest'
+        uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release.outputs.version }}
+
+      - name: ⬇️ Download alpha tarball
+        if: env.NPM_TAG != 'latest'
         uses: actions/download-artifact@v8
         with:
           name: npm-package
 
       - name: 🚀 Publish to npm
-        env:
-          NPM_TAG: ${{ needs.release.outputs.tag }}
         run: |
           [ -n "$NPM_TAG" ] || { echo "Missing npm dist-tag"; exit 1; }
-          npm publish ./*.tgz --tag "$NPM_TAG"
+          if [ "$NPM_TAG" = latest ]; then target=.; else target=./*.tgz; fi
+          npm publish $target --ignore-scripts --tag "$NPM_TAG"

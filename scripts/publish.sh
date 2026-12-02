@@ -27,4 +27,5 @@ fi
 # Expose the dist-tag to later workflow steps/jobs.
 if [ -n "$GITHUB_OUTPUT" ]; then
   echo "tag=$tag" >> "$GITHUB_OUTPUT"
+  echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 fi
