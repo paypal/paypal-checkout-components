@@ -17,13 +17,16 @@ jobs:
     permissions:
       contents: write # push version commit + tag
     outputs:
-      tag: ${{ steps.release.outputs.tag }}
       version: ${{ steps.release.outputs.version }}
     steps:
+      - name: 🚫 Require default branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::Run this from ${{ github.event.repository.default_branch }}. For feature branches use 'publish alpha to npm'."
+          exit 1
+
       - name: ⬇️ Checkout repo
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.head_ref }}
 
       - name: 🤝 Set Node version from .nvmrc
         run: echo NVMRC=`cat .nvmrc` >> $GITHUB_ENV
@@ -47,32 +50,16 @@ jobs:
         id: release
         run: npm run release
 
-      - name: 📦 Pack alpha tarball
-        if: steps.release.outputs.tag != 'latest'
-        run: npm pack --ignore-scripts
-
-      - name: ⬆️ Upload alpha tarball
-        if: steps.release.outputs.tag != 'latest'
-        uses: actions/upload-artifact@v7
-        with:
-          name: npm-package
-          path: "*.tgz"
-          if-no-files-found: error
-
-  # Publishes on Node 24 (trusted publishing needs npm >= 11.5.1, which ships
-  # with Node 24; see https://docs.npmjs.com/trusted-publishers).
-  # `latest` releases publish straight from the pushed git tag (dist/ is
-  # committed); alpha releases publish the tarball from the release job.
-  # If only this job fails, use "Re-run failed jobs" to retry without bumping
-  # the version again.
+  # Publishes the pushed release tag on Node 24 (trusted publishing needs
+  # npm >= 11.5.1; see https://docs.npmjs.com/trusted-publishers). dist/ is
+  # committed, so no build is needed. If only this job fails, use
+  # "Re-run failed jobs" to retry without bumping the version again.
   publish:
     needs: release
     runs-on: ubuntu-latest
     permissions:
       contents: read # check out the release tag
       id-token: write # OIDC for npm trusted publishing
-    env:
-      NPM_TAG: ${{ needs.release.outputs.tag }}
     steps:
       - name: ⎔ Setup node
         uses: actions/setup-node@v7
@@ -80,19 +67,9 @@ jobs:
           node-version: 24
 
       - name: ⬇️ Checkout release tag
-        if: env.NPM_TAG == 'latest'
         uses: actions/checkout@v7
         with:
           ref: v${{ needs.release.outputs.version }}
 
-      - name: ⬇️ Download alpha tarball
-        if: env.NPM_TAG != 'latest'
-        uses: actions/download-artifact@v8
-        with:
-          name: npm-package
-
       - name: 🚀 Publish to npm
-        run: |
-          [ -n "$NPM_TAG" ] || { echo "Missing npm dist-tag"; exit 1; }
-          if [ "$NPM_TAG" = latest ]; then target=.; else target=./*.tgz; fi
-          npm publish $target --ignore-scripts --tag "$NPM_TAG"
+        run: npm publish --ignore-scripts --tag latest

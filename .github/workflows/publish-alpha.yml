@@ -1,0 +1,85 @@
+name: publish alpha to npm
+# manually run this action from a feature branch using the GitHub UI
+on: workflow_dispatch
+
+# Explicit permissions: once any are declared, every unlisted scope is "none".
+# - build: contents:read only; alpha versions are never committed or pushed.
+# - publish: id-token:write so npm trusted publishing (OIDC) can mint a token.
+#   Only that job gets it, and it installs no dependencies.
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: 🚫 Reject default branch
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          echo "::error::Alpha releases are for feature branches. Use 'publish to npm' on ${{ github.event.repository.default_branch }}."
+          exit 1
+
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
+
+      - name: 🤝 Set Node version from .nvmrc
+        run: echo NVMRC=`cat .nvmrc` >> $GITHUB_ENV
+
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NVMRC }}
+
+      - name: 📥 Download deps
+        uses: bahmutov/npm-install@v1
+        with:
+          useLockFile: false
+
+      - name: 🏗️ Build
+        run: ./scripts/preversion.sh
+
+      - name: 🏷️ Set alpha version
+        id: version
+        run: |
+          tag="alpha-$(git rev-parse --short HEAD)"
+          npm version prerelease --preid="$tag" --no-git-tag-version --ignore-scripts
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: 📦 Pack tarball
+        run: npm pack --ignore-scripts
+
+      - name: ⬆️ Upload tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: "*.tgz"
+          if-no-files-found: error
+
+  # Alpha versions only exist on the build machine, so the tarball is passed
+  # as an artifact. Node 24 for trusted publishing (npm >= 11.5.1; see
+  # https://docs.npmjs.com/trusted-publishers).
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC for npm trusted publishing
+    env:
+      NPM_TAG: ${{ needs.build.outputs.tag }}
+    steps:
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: ⬇️ Download tarball
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+
+      - name: 🚀 Publish to npm
+        run: |
+          [ -n "$NPM_TAG" ] || { echo "Missing npm dist-tag"; exit 1; }
+          npm publish ./*.tgz --tag "$NPM_TAG"
