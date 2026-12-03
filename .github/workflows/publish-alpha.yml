@@ -59,8 +59,7 @@ jobs:
           if-no-files-found: error
 
   # Alpha versions only exist on the build machine, so the tarball is passed
-  # as an artifact. Node 24 for trusted publishing (npm >= 11.5.1; see
-  # https://docs.npmjs.com/trusted-publishers).
+  # as an artifact. Node 24 for trusted publishing (see https://docs.npmjs.com/trusted-publishers).
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -82,4 +81,4 @@ jobs:
       - name: 🚀 Publish to npm
         run: |
           [ -n "$NPM_TAG" ] || { echo "Missing npm dist-tag"; exit 1; }
-          npm publish ./*.tgz --tag "$NPM_TAG"
+          npm publish ./*.tgz --ignore-scripts --tag "$NPM_TAG"
