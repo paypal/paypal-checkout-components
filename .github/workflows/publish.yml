@@ -47,9 +47,8 @@ jobs:
         id: release
         run: npm run release
 
-  # Publishes the pushed release tag on Node 24 (trusted publishing needs
-  # npm >= 11.5.1; see https://docs.npmjs.com/trusted-publishers). dist/ is
-  # committed, so no build is needed. If only this job fails, use
+  # Publishes the pushed release tag on Node 24 (see https://docs.npmjs.com/trusted-publishers).
+  # dist/ is committed, so no build is needed. If only this job fails, use
   # "Re-run failed jobs" to retry without bumping the version again.
   publish:
     needs: release
