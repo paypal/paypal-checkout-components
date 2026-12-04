@@ -1,3 +1,9 @@
+## <small>5.0.442 (2026-12-04)</small>
+
+* Feat: Add new alpha publish workflow and update current publish to npm workflow (#2685) ([d730116](https://github.com/paypal/paypal-checkout-components/commit/d730116)), closes [#2685](https://github.com/paypal/paypal-checkout-components/issues/2685)
+
+
+
 ## <small>5.0.441 (2026-11-30)</small>
 
 * Fix: add disableSetCookie prop to the acdc component (#2684) ([19640f0](https://github.com/paypal/paypal-checkout-components/commit/19640f0)), closes [#2684](https://github.com/paypal/paypal-checkout-components/issues/2684)
