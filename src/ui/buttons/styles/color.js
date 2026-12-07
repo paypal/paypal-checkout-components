@@ -468,6 +468,18 @@ export const buttonColorStyle = `
         border: 1px solid #555;
     }
 
+    /*
+     * LI-212430: when the iframe width is not a whole number of device pixels
+     * (browser zoom, fluid layouts), the browser lays the button page out up to
+     * 1 device px wider than the iframe's painted box, and overflow:hidden cuts
+     * off the 1px right border. Leave 0.5px of slack so the border stays inside.
+     * Scoped to the bordered (non-rebrand) white button; the menu button and the
+     * wallet-menu width rule (higher specificity) are unchanged.
+     */
+    .${CLASS.BUTTON}.${CLASS.COLOR}-${BUTTON_COLOR.WHITE}:not(.${CLASS.BUTTON_REBRAND}) {
+        width: calc(100% - 0.5px);
+    }
+
     @media (hover:hover) {
         .${CLASS.BUTTON}.${CLASS.COLOR}-${BUTTON_COLOR.WHITE}:hover {
             filter: brightness(0.95);
