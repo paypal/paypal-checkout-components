@@ -3,24 +3,35 @@ name: publish to npm
 # https://github.blog/changelog/2020-07-06-github-actions-manual-triggers-with-workflow_dispatch/
 on: workflow_dispatch
 
-jobs:
-  main:
-    runs-on: ubuntu-latest
-    steps:
-      - name: ⬇️ Checkout repo
-        uses: actions/checkout@v3
-        with:
-          ref: ${{ github.head_ref }}
+# Explicit permissions: once any are declared, every unlisted scope is "none".
+# - release: contents:write to push the version commit and tag.
+# - publish: id-token:write so npm trusted publishing (OIDC) can mint a token,
+#   plus contents:read to check out the release tag.
+#   GitHub's default permissions never include id-token, so it must be set here.
+#   Only that job gets it, and it installs no dependencies.
+permissions: {}
 
-      - name: 🤝 Set Node version from .nvmrc
-        run: echo NVMRC=`cat .nvmrc` >> $GITHUB_ENV
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push version commit + tag
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: 🚫 Require default branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::Run this from ${{ github.event.repository.default_branch }}. For feature branches use 'publish alpha to npm'."
+          exit 1
+
+      - name: ⬇️ Checkout repo
+        uses: actions/checkout@v7
 
       - name: ⎔ Setup node
-        # sets up the .npmrc file to publish to npm
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: ${{ env.NVMRC }}
-          registry-url: "https://registry.npmjs.org"
+          node-version-file: .nvmrc
 
       - name: 📥 Download deps
         uses: bahmutov/npm-install@v1
@@ -32,9 +43,29 @@ jobs:
           git config --global user.email ${{ github.actor }}@users.noreply.github.com
           git config --global user.name ${{ github.actor }}
 
-      - name: 📦 Publish to npm using existing scripts
+      - name: 🏷️ Build, version and push release
+        id: release
         run: npm run release
-        env:
-          # actions/setup-node uses this NODE_AUTH_TOKEN environment variable for npm publishing
-          # https://docs.github.com/en/actions/tutorials/publish-packages/publish-nodejs-packages
-          NODE_AUTH_TOKEN: ${{ secrets.PAYPAL_SDK_NPM_AUTH_TOKEN }}
+
+  # Publishes the pushed release tag on Node 24 (see https://docs.npmjs.com/trusted-publishers).
+  # dist/ is committed, so no build is needed. If only this job fails, use
+  # "Re-run failed jobs" to retry without bumping the version again.
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # check out the release tag
+      id-token: write # OIDC for npm trusted publishing
+    steps:
+      - name: ⎔ Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: ⬇️ Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: v${{ needs.release.outputs.version }}
+
+      - name: 🚀 Publish to npm
+        run: npm publish --ignore-scripts --tag latest
