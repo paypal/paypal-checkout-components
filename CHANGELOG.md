@@ -1,3 +1,129 @@
+## <small>5.0.442 (2026-12-04)</small>
+
+* Feat: Add new alpha publish workflow and update current publish to npm workflow (#2685) ([d730116](https://github.com/paypal/paypal-checkout-components/commit/d730116)), closes [#2685](https://github.com/paypal/paypal-checkout-components/issues/2685)
+
+
+
+## <small>5.0.441 (2026-11-30)</small>
+
+* Fix: add disableSetCookie prop to the acdc component (#2684) ([19640f0](https://github.com/paypal/paypal-checkout-components/commit/19640f0)), closes [#2684](https://github.com/paypal/paypal-checkout-components/issues/2684)
+
+
+
+## <small>5.0.440 (2026-11-12)</small>
+
+* Revert "Mask buyer IP in logged events until SDK interaction (#2670)" (#2683) ([aa78662](https://github.com/paypal/paypal-checkout-components/commit/aa78662)), closes [#2670](https://github.com/paypal/paypal-checkout-components/issues/2670) [#2683](https://github.com/paypal/paypal-checkout-components/issues/2683)
+
+
+
+## <small>5.0.439 (2026-11-09)</small>
+
+* Fix/hosted buttons allow iframe (#2667) ([f2c422a](https://github.com/paypal/paypal-checkout-components/commit/f2c422a)), closes [#2667](https://github.com/paypal/paypal-checkout-components/issues/2667)
+
+
+
+## <small>5.0.438 (2026-10-19)</small>
+
+* fix: pin webpack version (#2674) ([c115544](https://github.com/paypal/paypal-checkout-components/commit/c115544)), closes [#2674](https://github.com/paypal/paypal-checkout-components/issues/2674)
+
+
+
+## <small>5.0.437 (2026-10-09)</small>
+
+* Delegate payment Permissions Policy to buttons and checkout iframes (#2665) ([4824404](https://github.com/paypal/paypal-checkout-components/commit/4824404)), closes [#2665](https://github.com/paypal/paypal-checkout-components/issues/2665)
+
+
+
+## <small>5.0.436 (2026-09-29)</small>
+
+* feat: update ca button label text (#2662) ([1c7a1f0](https://github.com/paypal/paypal-checkout-components/commit/1c7a1f0)), closes [#2662](https://github.com/paypal/paypal-checkout-components/issues/2662)
+
+
+
+## <small>5.0.435 (2026-09-21)</small>
+
+* chore: add test for button iframe title (#2661) ([71f1981](https://github.com/paypal/paypal-checkout-components/commit/71f1981)), closes [#2661](https://github.com/paypal/paypal-checkout-components/issues/2661)
+
+
+
+## <small>5.0.434 (2026-09-09)</small>
+
+* observe window name (#2660) ([8ca3828](https://github.com/paypal/paypal-checkout-components/commit/8ca3828)), closes [#2660](https://github.com/paypal/paypal-checkout-components/issues/2660)
+
+
+
+## <small>5.0.433 (2026-09-04)</small>
+
+* Revert "Fix duplicate PayPal announcement for screen readers via distinct ifr…" (#2659) ([a2953bd](https://github.com/paypal/paypal-checkout-components/commit/a2953bd)), closes [#2659](https://github.com/paypal/paypal-checkout-components/issues/2659)
+
+
+
+## <small>5.0.432 (2026-09-01)</small>
+
+* Fix duplicate PayPal announcement for screen readers via distinct iframe aria-label (#2658) ([5b32454](https://github.com/paypal/paypal-checkout-components/commit/5b32454)), closes [#2658](https://github.com/paypal/paypal-checkout-components/issues/2658)
+
+
+
+## <small>5.0.431 (2026-08-24)</small>
+
+* chore(release): 5.0.430 🎉 ([1e6da34](https://github.com/paypal/paypal-checkout-components/commit/1e6da34))
+
+
+
+## <small>5.0.430 (2026-08-24)</small>
+
+* chore(release): 5.0.429 🎉 ([a7b2d95](https://github.com/paypal/paypal-checkout-components/commit/a7b2d95))
+
+
+
+## <small>5.0.429 (2026-08-24)</small>
+
+* Revert "Fix duplicate PayPal screen reader announcement  (#2655)" (#2656) ([8a47d3a](https://github.com/paypal/paypal-checkout-components/commit/8a47d3a)), closes [#2655](https://github.com/paypal/paypal-checkout-components/issues/2655) [#2656](https://github.com/paypal/paypal-checkout-components/issues/2656)
+
+
+
+## <small>5.0.428 (2026-08-18)</small>
+
+* Fix duplicate PayPal screen reader announcement  (#2655) ([5ea9f54](https://github.com/paypal/paypal-checkout-components/commit/5ea9f54)), closes [#2655](https://github.com/paypal/paypal-checkout-components/issues/2655)
+
+
+
+## <small>5.0.427 (2026-08-14)</small>
+
+* Feature/austria geo expansion paylater button (#2594) ([f0d630f](https://github.com/paypal/paypal-checkout-components/commit/f0d630f)), closes [#2594](https://github.com/paypal/paypal-checkout-components/issues/2594)
+
+
+
+## <small>5.0.426 (2026-08-04)</small>
+
+* upgrade prettier to v3 (#2652) ([c062a9c](https://github.com/paypal/paypal-checkout-components/commit/c062a9c)), closes [#2652](https://github.com/paypal/paypal-checkout-components/issues/2652)
+
+
+
+## <small>5.0.425 (2026-07-22)</small>
+
+* Pass bfcache events via post-robot (#2650) ([9fc4447](https://github.com/paypal/paypal-checkout-components/commit/9fc4447)), closes [#2650](https://github.com/paypal/paypal-checkout-components/issues/2650)
+
+
+
+## <small>5.0.424 (2026-07-20)</small>
+
+* Pass partnerAttributionID as query param to Saved Payment Methods (#2649) ([2d5f637](https://github.com/paypal/paypal-checkout-components/commit/2d5f637)), closes [#2649](https://github.com/paypal/paypal-checkout-components/issues/2649)
+
+
+
+## <small>5.0.423 (2026-07-10)</small>
+
+* [Feature] Merchant Referrer URL (#2647) ([1bef46c](https://github.com/paypal/paypal-checkout-components/commit/1bef46c)), closes [#2647](https://github.com/paypal/paypal-checkout-components/issues/2647)
+
+
+
+## <small>5.0.422 (2026-07-10)</small>
+
+* chore: bump zoid (#2648) ([6b43aec](https://github.com/paypal/paypal-checkout-components/commit/6b43aec)), closes [#2648](https://github.com/paypal/paypal-checkout-components/issues/2648)
+
+
+
 ## <small>5.0.421 (2026-06-08)</small>
 
 * Add background color to saved payment method PP logo (#2641) ([d06b599](https://github.com/paypal/paypal-checkout-components/commit/d06b599)), closes [#2641](https://github.com/paypal/paypal-checkout-components/issues/2641)

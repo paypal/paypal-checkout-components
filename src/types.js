@@ -70,6 +70,8 @@ export type Experiment = {|
   paypalCreditButtonCreateVaultSetupTokenExists?: boolean,
   isPaylaterCobrandedLabelEnabled?: boolean,
   isPaylaterCobrandedLabelRandomizationEnabled?: boolean,
+  isBfcacheEnabled?: boolean,
+  isWebMCPEnabled?: boolean,
 |};
 
 export type Requires = {|

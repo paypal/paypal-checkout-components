@@ -22,7 +22,7 @@ import css from "./style.scoped.scss";
 
 function getLabelText(
   fundingEligibility: FundingEligibilityType,
-  locale?: LocaleType
+  locale?: LocaleType,
 ): ?string {
   const { paylater } = fundingEligibility;
   const { lang } = locale || {};
@@ -31,7 +31,7 @@ function getLabelText(
 
   if (
     paylater?.products?.paylater?.eligible &&
-    paylater?.products?.paylater?.variant === "DE"
+    ["DE", "AT"].includes(paylater?.products?.paylater?.variant)
   ) {
     labelText = "Später Bezahlen";
   }
@@ -59,7 +59,7 @@ function getLabelText(
     paylater?.products?.paylater?.variant === "CA" &&
     lang === "fr"
   ) {
-    labelText = "Payer en 4";
+    labelText = "Payer plus tard";
   }
 
   if (paylater?.products?.payIn4?.eligible) {

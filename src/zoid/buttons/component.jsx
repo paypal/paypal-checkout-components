@@ -107,8 +107,9 @@ import {
   getButtonSize,
   getButtonExperiments,
   getModal,
-  sendPostRobotMessageToButtonIframe,
   isEagerOrderCreationEnabled,
+  resolveMerchantDomain,
+  sendPostRobotMessageToButtonIframe,
 } from "./util";
 
 export type ButtonsComponent = ZoidComponent<
@@ -128,6 +129,8 @@ export const getButtonsComponent: () => ButtonsComponent = memoize(() => {
     url: () => `${getPayPalDomain()}${__PAYPAL_CHECKOUT__.__URI__.__BUTTONS__}`,
 
     domain: getPayPalDomainRegex(),
+    enableBfcache: Boolean(getButtonExperiments()?.isBfcacheEnabled),
+
     getExtensions: (parent) => {
       return {
         hasReturned: () => {
@@ -233,13 +236,25 @@ export const getButtonsComponent: () => ButtonsComponent = memoize(() => {
         fundingSource = `-${props.fundingSource}`;
       }
 
+      const baseIframeAttributes = {
+        allowpaymentrequest: "allowpaymentrequest",
+        // Named origin, not bare "payment": zoid never sets this iframe's `src`
+        // attribute (it navigates the frame via window.location/form-POST after
+        // creation instead), so the 'src' keyword that bare `allow="payment"`
+        // resolves to can never match the actual checkout origin.
+        allow: `payment ${getPayPalDomain()}`,
+        scrolling: "no",
+        title: `${FUNDING_BRAND_LABEL.PAYPAL}${fundingSource}`,
+        role: "presentation",
+      };
+
       return {
-        iframe: {
-          allowpaymentrequest: "allowpaymentrequest",
-          scrolling: "no",
-          title: `${FUNDING_BRAND_LABEL.PAYPAL}${fundingSource}`,
-          role: "presentation",
-        },
+        iframe: props.experiment?.isWebMCPEnabled
+          ? {
+              ...baseIframeAttributes,
+              allow: `${baseIframeAttributes.allow}; tools *`,
+            }
+          : baseIframeAttributes,
       };
     },
 
@@ -468,6 +483,20 @@ export const getButtonsComponent: () => ButtonsComponent = memoize(() => {
               "visibilitychange",
               props.visibilityChangeHandler
             );
+          },
+      },
+
+      onBfcacheRestore: {
+        type: "function",
+        sendToChild: false,
+        queryParam: false,
+        value:
+          () =>
+          ({ cachedDurationMs } = {}) => {
+            sendPostRobotMessageToButtonIframe({
+              eventName: "bfcache_restore",
+              payload: { cachedDurationMs },
+            });
           },
       },
 
@@ -886,6 +915,13 @@ export const getButtonsComponent: () => ButtonsComponent = memoize(() => {
         type: "string",
         required: false,
         queryParam: true,
+      },
+
+      merchantDomain: {
+        type: "string",
+        required: false,
+        sendToChild: true,
+        value: ({ props }) => resolveMerchantDomain(props.merchantDomain),
       },
 
       intent: {

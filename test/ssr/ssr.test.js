@@ -73,7 +73,7 @@ async function getSavedPaymentMethodsScript(): Promise<{|
 
   if (typeof exports.validateSavedPaymentMethodsProps !== "function") {
     throw new TypeError(
-      `Expected validateSavedPaymentMethodsProps to be a function`
+      `Expected validateSavedPaymentMethodsProps to be a function`,
     );
   }
 
@@ -97,7 +97,7 @@ test(`SavedPaymentMethods (template) should render with ssr, with minimal option
 
   if (!savedPaymentMethodsHTML.includes("saved-payment-methods-container")) {
     throw new Error(
-      `Expected SSR html to include saved-payment-methods-container`
+      `Expected SSR html to include saved-payment-methods-container`,
     );
   }
 
@@ -111,11 +111,11 @@ test(`SavedPaymentMethods (template) should render with ssr, with minimal option
 
   if (
     !savedPaymentMethodsHTML.includes(
-      ".spm-tag-loading.spm-tag-loading--hidden"
+      ".spm-tag-loading.spm-tag-loading--hidden",
     )
   ) {
     throw new Error(
-      `Expected SSR styles to include spm-tag-loading--hidden rule`
+      `Expected SSR styles to include spm-tag-loading--hidden rule`,
     );
   }
 
@@ -189,6 +189,52 @@ test(`Button should render with ssr, with en_HK locale option`, async () => {
   }
 });
 
+test(`Button should render with ssr, with AT locale and paylater variant`, async () => {
+  const { Buttons } = await getButtonScript();
+
+  const buttonHTML = Buttons({
+    locale: { country: "AT", lang: "de" },
+    platform: "desktop",
+    sessionID: "xyz",
+    buttonSessionID: "abc",
+    fundingEligibility: {
+      paypal: {
+        eligible: true,
+      },
+      paylater: {
+        eligible: true,
+        products: {
+          paylater: {
+            eligible: true,
+            variant: "AT",
+          },
+        },
+      },
+      card: {
+        eligible: true,
+        isPayPalBranded: true,
+        vendors: {
+          visa: { eligible: true },
+          mastercard: { eligible: true },
+          amex: { eligible: true },
+          discover: { eligible: true },
+        },
+      },
+    },
+  }).render(html());
+
+  if (!buttonHTML || typeof buttonHTML !== "string") {
+    throw new Error(`Expected html to be a non-empty string`);
+  }
+
+  // Verify AT-specific label appears in rendered HTML
+  if (!buttonHTML.includes("Später Bezahlen")) {
+    throw new Error(
+      `Expected SSR HTML to contain "Später Bezahlen" label for AT variant`
+    );
+  }
+});
+
 // This is failing since validation of the color prop moved
 // This condition is tested in vitest
 test.skip(`Button should fail to render with ssr, with invalid style option`, async () => {
@@ -236,7 +282,7 @@ test(`Button should fail to render with ssr, with no fundingSources available`, 
   }
   if (expectedErr.code !== ERROR_CODE.VALIDATION_ERROR) {
     throw new Error(
-      `Expected button render to error out with err.code = ${ERROR_CODE.VALIDATION_ERROR}`
+      `Expected button render to error out with err.code = ${ERROR_CODE.VALIDATION_ERROR}`,
     );
   }
 });
