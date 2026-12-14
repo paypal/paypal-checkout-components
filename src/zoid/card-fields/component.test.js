@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { getCardFieldsComponent } from "./component";
 
-window.__ENV__ = "test";
-
+// Capture every config object passed to zoid's create() so we can assert on
+// the real prop definitions of both the parent CardFields component and the
+// individual field children (number, cvv, expiry, name).
 const { createMock } = vi.hoisted(() => ({
-  createMock: vi.fn((options) => ({ ...options, instances: [] })),
+  createMock: vi.fn((options) => ({ ...options, isChild: () => false })),
 }));
 
 vi.mock("@krakenjs/zoid/src", () => ({
@@ -16,76 +17,69 @@ vi.mock("@krakenjs/zoid/src", () => ({
 
 vi.mock("@paypal/sdk-client/src", async (importOriginal) => ({
   ...(await importOriginal()),
-  getLogger: vi.fn(() => ({
-    metricCounter: vi.fn(),
-    track: vi.fn(),
-    info: vi.fn(),
-    error: vi.fn(),
-    addMetaBuilder: vi.fn(),
-    immediateFlush: vi.fn().mockResolvedValue(undefined),
-  })),
-  getPayPalDomainRegex: vi.fn(() => /paypal\.com/),
+  getDisableSetCookie: vi.fn(() => true),
   getPayPalDomain: vi.fn(() => "https://www.paypal.com"),
-  getEnv: vi.fn(() => "test"),
 }));
 
-vi.mock("@paypal/funding-components/src", () => ({
-  getRefinedFundingEligibility: vi.fn(() => ({
-    card: { eligible: true, branded: false },
-  })),
-}));
+const getCreateOptions = () => {
+  getCardFieldsComponent();
+  return createMock.mock.calls.map(([options]) => options);
+};
 
-describe("getCardFieldsComponent FPTI IP masking", () => {
-  it("defaults hasInteracted to false before any interaction", async () => {
-    const { hasUserInteracted } = await import("../../lib");
-    getCardFieldsComponent();
-    // The last create() call is the top-level CardFields component; the
-    // generic per-field (number/cvv/expiry/name) iframes are created first.
-    const { props } = createMock.mock.calls.at(-1)[0];
+const getParentOptions = () =>
+  getCreateOptions().find(({ tag }) => tag === "paypal-card-fields");
 
-    expect(hasUserInteracted()).toBe(false);
-    expect(props.hasInteracted.value()).toBe(false);
+const getChildOptions = () =>
+  getCreateOptions().filter(({ tag }) => tag !== "paypal-card-fields");
+
+describe("getCardFieldsComponent disableSetCookie prop", () => {
+  it("defines disableSetCookie on the parent as an optional boolean query param", () => {
+    const { disableSetCookie } = getParentOptions().props;
+
+    expect(disableSetCookie).toMatchObject({
+      type: "boolean",
+      required: false,
+      queryParam: true,
+    });
   });
 
-  it("exposes onUserInteraction wired to the shared interaction signal", async () => {
-    const { notifyUserInteraction } = await import("../../lib");
-    getCardFieldsComponent();
-    const { props } = createMock.mock.calls.at(-1)[0];
+  it("sources the parent value from the SDK disableSetCookie global", () => {
+    const { disableSetCookie } = getParentOptions().props;
 
-    expect(props.onUserInteraction.value()).toBe(notifyUserInteraction);
+    expect(disableSetCookie.value()).toBe(true);
   });
 
-  it("reflects interaction state once notifyUserInteraction has resolved", async () => {
-    const { notifyUserInteraction, hasUserInteracted } = await import(
-      "../../lib"
-    );
-    getCardFieldsComponent();
-    const { props } = createMock.mock.calls.at(-1)[0];
+  it("defines disableSetCookie on every card field (number, cvv, expiry, name, postal) as an optional boolean query param", () => {
+    const children = getChildOptions();
 
-    notifyUserInteraction();
-    await vi.waitFor(() => expect(hasUserInteracted()).toBe(true));
+    expect(children.map(({ tag }) => tag).sort()).toEqual([
+      "paypal-card-cvv-field",
+      "paypal-card-expiry-field",
+      "paypal-card-name-field",
+      "paypal-card-number-field",
+      // created via genericCardField but not yet exposed as a child (see TODO)
+      "paypal-card-postal-field",
+    ]);
 
-    expect(props.hasInteracted.value()).toBe(true);
+    children.forEach(({ props }) => {
+      expect(props.disableSetCookie).toMatchObject({
+        type: "boolean",
+        required: false,
+        queryParam: true,
+      });
+    });
   });
 
-  it("passes the parent's hasInteracted value down to each individual field iframe", () => {
-    getCardFieldsComponent();
-    const fieldCall = createMock.mock.calls.find(
-      (call) => call[0].tag === "paypal-card-number-field",
-    );
-
-    expect(fieldCall).toBeDefined();
-    const { props } = fieldCall[0];
-
-    expect(
-      props.hasInteracted.value({
-        props: { parent: { props: { hasInteracted: true } } },
-      }),
-    ).toBe(true);
-    expect(
-      props.hasInteracted.value({
-        props: { parent: { props: { hasInteracted: false } } },
-      }),
-    ).toBe(false);
-  });
+  it.each([true, false, undefined])(
+    "passes the parent's disableSetCookie (%s) through to every child field",
+    (parentValue) => {
+      getChildOptions().forEach(({ props }) => {
+        expect(
+          props.disableSetCookie.value({
+            props: { parent: { props: { disableSetCookie: parentValue } } },
+          }),
+        ).toBe(parentValue);
+      });
+    },
+  );
 });
