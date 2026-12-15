@@ -107,6 +107,9 @@ export function PrerenderedButtons({
 
   return (
     <html>
+      <head>
+        <meta name="color-scheme" content="only light" />
+      </head>
       <body>
         {/* $FlowFixMe */}
         <Buttons
